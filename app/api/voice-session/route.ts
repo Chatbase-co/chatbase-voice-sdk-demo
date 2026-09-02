@@ -9,7 +9,7 @@ const CHATBASE_API_URL = 'https://www.chatbase.co/api/v2/agents'
 
 export async function POST(request: Request) {
     const body = await request.json().catch(() => ({}))
-    const { userId, timezone } = body
+    const { userId, timezone, conversationId } = body
 
     // Test app only: credentials come from the UI, with env vars as fallback.
     // In a real integration keep the key in server env — never in the browser.
@@ -29,7 +29,7 @@ export async function POST(request: Request) {
             'Content-Type': 'application/json'
         },
         // Body is required — send {} when there are no options to set.
-        body: JSON.stringify({ userId, timezone }),
+        body: JSON.stringify({ userId, timezone, conversationId }),
         cache: 'no-store'
     })
 

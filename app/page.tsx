@@ -12,23 +12,36 @@ export default function Home() {
     const [segments, setSegments] = useState<Record<string, { speaker: string; text: string }>>({})
     const [muted, setMuted] = useState(false)
     const [notice, setNotice] = useState('')
+    const [userId, setUserId] = useState('')
+    const [conversationId, setConversationId] = useState('')
+    const [sessionInfo, setSessionInfo] = useState('')
+    const [textInput, setTextInput] = useState('')
 
     const connected = connectionState === 'connected' || connectionState === 'reconnecting'
 
     async function connect() {
         setNotice('')
+        setSessionInfo('')
         setSegments({})
 
         const res = await fetch('/api/voice-session', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ agentId: agentId.trim(), apiKey: apiKey.trim(), userId: 'test-user-1' })
+            body: JSON.stringify({
+                agentId: agentId.trim(),
+                apiKey: apiKey.trim(),
+                // Optional params under test — omitted when the fields are empty
+                userId: userId.trim() || undefined,
+                conversationId: conversationId.trim() || undefined
+            })
         })
         const json = await res.json()
         if (!res.ok) {
             setNotice(`${json.error?.code ?? res.status}: ${json.error?.message ?? 'session create failed'}`)
             return
         }
+
+        setSessionInfo(`session: ${json.data.sessionId} · conversation: ${json.data.conversationId} · user: ${json.data.userId}`)
 
         const voice = new ChatbaseVoice()
         voiceRef.current = voice
@@ -48,6 +61,12 @@ export default function Home() {
         setMuted(false)
     }
 
+    async function sendText() {
+        if (!textInput.trim()) return
+        await voiceRef.current?.sendText(textInput)
+        setTextInput('')
+    }
+
     async function toggleMute() {
         const voice = voiceRef.current
         if (!voice) return
@@ -62,6 +81,10 @@ export default function Home() {
             <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
                 <input value={agentId} onChange={(e) => setAgentId(e.target.value)} placeholder="Agent ID" disabled={connected} style={field} />
                 <input value={apiKey} onChange={(e) => setApiKey(e.target.value)} type="password" placeholder="API key (workspace settings)" disabled={connected} style={field} />
+            </div>
+            <div style={{ display: 'flex', gap: 8, marginBottom: 8 }}>
+                <input value={userId} onChange={(e) => setUserId(e.target.value)} placeholder="userId (optional)" disabled={connected} style={field} />
+                <input value={conversationId} onChange={(e) => setConversationId(e.target.value)} placeholder="conversationId UUID (optional — reuse to group sessions)" disabled={connected} style={field} />
             </div>
             <p style={{ fontSize: 12, color: '#94a3b8', margin: '0 0 12px' }}>
                 Test app only: credentials go to this app&apos;s own backend, which proxies Chatbase.
@@ -79,6 +102,19 @@ export default function Home() {
                 <span style={pill}>agent: {agentState}</span>
             </div>
 
+            <div style={{ display: 'flex', gap: 8, margin: '12px 0' }}>
+                <input
+                    value={textInput}
+                    onChange={(e) => setTextInput(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && sendText()}
+                    placeholder="Type a message — the agent replies with speech"
+                    disabled={!connected}
+                    style={field}
+                />
+                <button onClick={sendText} disabled={!connected} style={btn('#3b82f6')}>Send</button>
+            </div>
+
+            {sessionInfo && <p style={{ fontSize: 12, color: '#94a3b8' }}>{sessionInfo}</p>}
             {notice && <p style={{ color: '#fbbf24' }}>{notice}</p>}
 
             <div style={{ marginTop: 12 }}>
