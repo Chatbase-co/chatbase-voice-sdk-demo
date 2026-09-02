@@ -4,6 +4,11 @@ A minimal Next.js app showing how to embed real-time voice conversations with a 
 agent in your own interface using the [Voice Sessions API](https://www.chatbase.co/docs/api-v2/voice)
 and [`@chatbase-co/voice-sdk`](https://www.npmjs.com/package/@chatbase-co/voice-sdk).
 
+**Try it now — no setup:** the demo is live at
+[chatbase-voice-sdk-demo.chatbase.fyi](https://chatbase-voice-sdk-demo.chatbase.fyi/).
+Paste your Agent ID and API key, click **Start voice session**, and talk to your agent —
+try interrupting it mid-sentence.
+
 Two steps, as in the docs:
 
 1. **Backend** — [`app/api/voice-session/route.ts`](app/api/voice-session/route.ts) calls
@@ -14,7 +19,7 @@ Two steps, as in the docs:
    text-to-speech, and interruption handling all run on Chatbase over WebRTC — talk over
    the agent and it stops mid-sentence, with no client code for that.
 
-## Try it
+## Run it locally
 
 You need an agent with voice enabled and an API key (Workspace settings → API keys).
 
