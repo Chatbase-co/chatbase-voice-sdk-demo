@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ChatbaseVoice } from '@chatbase-co/voice-sdk'
 
 export default function Home() {
@@ -16,13 +16,23 @@ export default function Home() {
     const [conversationId, setConversationId] = useState('')
     const [sessionInfo, setSessionInfo] = useState('')
     const [textInput, setTextInput] = useState('')
+    const [secondsLeft, setSecondsLeft] = useState<number | null>(null)
 
     const connected = connectionState === 'connected' || connectionState === 'reconnecting'
+    const counting = secondsLeft !== null && secondsLeft > 0
+
+    // Counts down the session's max duration — the agent hangs up at zero.
+    useEffect(() => {
+        if (!counting) return
+        const id = setInterval(() => setSecondsLeft((s) => (s === null ? null : s - 1)), 1000)
+        return () => clearInterval(id)
+    }, [counting])
 
     async function connect() {
         setNotice('')
         setSessionInfo('')
         setSegments({})
+        setSecondsLeft(null)
 
         const res = await fetch('/api/voice-session', {
             method: 'POST',
@@ -42,6 +52,7 @@ export default function Home() {
         }
 
         setSessionInfo(`session: ${json.data.sessionId} · conversation: ${json.data.conversationId} · user: ${json.data.userId}`)
+        setSecondsLeft(json.data.maxDurationSeconds ?? null)
 
         const voice = new ChatbaseVoice()
         voiceRef.current = voice
@@ -49,7 +60,10 @@ export default function Home() {
         voice.on('agentState', setAgentState)
         // Segments grow while spoken — replace by segmentId, never append.
         voice.on('transcript', (seg) => setSegments((prev) => ({ ...prev, [seg.segmentId]: seg })))
-        voice.on('sessionEnd', (reason) => setNotice(`Session ended: ${reason ?? 'unknown'}`))
+        voice.on('sessionEnd', (reason) => {
+            setNotice(`Session ended: ${reason ?? 'unknown'}`)
+            setSecondsLeft(null)
+        })
         voice.on('error', (e) => setNotice(e.message))
         await voice.connect(json.data).catch((e) => setNotice(String(e)))
     }
@@ -59,6 +73,7 @@ export default function Home() {
         setConnectionState('idle')
         setAgentState('-')
         setMuted(false)
+        setSecondsLeft(null)
     }
 
     async function sendText() {
@@ -100,6 +115,7 @@ export default function Home() {
                 <button onClick={toggleMute} disabled={!connected} style={btn('#334155')}>{muted ? 'Unmute' : 'Mute'}</button>
                 <span style={pill}>connection: {connectionState}</span>
                 <span style={pill}>agent: {agentState}</span>
+                {secondsLeft !== null && <span style={pill}>time left: {mmss(secondsLeft)}</span>}
             </div>
 
             <div style={{ display: 'flex', gap: 8, margin: '12px 0' }}>
@@ -130,6 +146,7 @@ export default function Home() {
     )
 }
 
+const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 const btn = (bg: string): React.CSSProperties => ({
     padding: '8px 14px', borderRadius: 6, border: 'none', background: bg, color: 'white', cursor: 'pointer'
 })
