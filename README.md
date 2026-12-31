@@ -33,9 +33,6 @@ Open http://localhost:3000, paste your Agent ID and API key, and click **Start v
 > only to the demo's own backend, which proxies Chatbase. In a real integration, keep the
 > key in server-side env vars (`CHATBASE_API_KEY`, `CHATBASE_AGENT_ID` — see
 > [`.env.example`](.env.example)) and never let it reach a browser.
->
-> With the key in env vars, anyone who can reach `/api/voice-session` can start voice sessions
-> on your account. Add a login check or rate limit before you deploy it publicly.
 
 Voice minutes consume message credits like widget voice sessions, and conversations appear
 in the dashboard chat logs with source API.
